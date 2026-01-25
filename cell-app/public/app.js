@@ -6,8 +6,11 @@ let selectedCells = [];
 let currentSelectedIndex = -1;
 let editMode = false;
 let filterStage = 'all';
+let bankFilter = 'all';
+let currentBank = '';
 
 $(document).ready(function() {
+    loadBanks();
     loadCells();
     $('#add-cell').click(function() {
         isEditing = false;
@@ -22,12 +25,16 @@ $(document).ready(function() {
     $('#edit-selected').click(function() {
         const selected = [];
         $('.cell-select:checked').each(function() {
-            selected.push($(this).closest('li').data('id'));
+            const li = $(this).closest('li');
+            selected.push({
+                bank: li.data('bank') || 'legacy',
+                cellNumber: li.data('id')
+            });
         });
         if (selected.length > 0) {
             selectedCells = selected;
             currentSelectedIndex = 0;
-            editCell(selected[0]);
+            editCell(selected[0].bank, selected[0].cellNumber);
         } else {
             alert('No cells selected');
         }
@@ -52,7 +59,11 @@ $(document).ready(function() {
     });
     $('#stage-filter').change(function() {
         filterStage = $(this).val();
-        displayCells(cells);
+        filterAndDisplay();
+    });
+    $('#bank-filter').change(function() {
+        bankFilter = $(this).val();
+        filterAndDisplay();
     });
     $(document).on('click', '.bracket-card', function() {
         $(this).find('.bracket-list').toggle();
@@ -117,11 +128,40 @@ $(document).ready(function() {
     });
 });
 
+function loadBanks() {
+    $.get('/api/banks', function(banks) {
+        let options = '<option value="all">All Banks</option>';
+        banks.forEach(bank => {
+            options += `<option value="${bank}">${bank}</option>`;
+        });
+        options += '<option value="legacy">Legacy</option>';
+        $('#bank-filter').html(options);
+    }).fail(function() {
+        $('#bank-filter').html('<option value="all">All Banks</option><option value="legacy">Legacy</option>');
+    });
+}
+
+function filterAndDisplay() {
+    let filtered = cells;
+    if (bankFilter !== 'all') {
+        filtered = filtered.filter(c => c.bank === bankFilter);
+    }
+    if (filterStage !== 'all') {
+        filtered = filtered.filter(c => parseInt(c.stage || 0) === parseInt(filterStage));
+    }
+    calculateStats(filtered);
+    displayCells(filtered);
+}
+
 function loadCells() {
     $.get('/api/cells', function(data) {
-        cells = data.sort((a, b) => parseInt(a.cellNumber) - parseInt(b.cellNumber));
-        calculateStats(cells);
-        displayCells(cells);
+        cells = data.sort((a, b) => {
+            const bankA = a.bank || 'legacy';
+            const bankB = b.bank || 'legacy';
+            if (bankA !== bankB) return bankA.localeCompare(bankB);
+            return parseInt(a.cellNumber) - parseInt(b.cellNumber);
+        });
+        filterAndDisplay();
     });
 }
 
@@ -165,14 +205,14 @@ function calculateStats(data) {
         };
     });
 
-    $('#stats').html(`Total Cells: ${totalCells} | Total Wh: ${formatNumber(totalWh)} | Progress: ${capacityPercent}% | Avg Capacity: ${(avgCapacityWh/1000).toFixed(1)} mWh | Forecast Total: ${formatNumber(forecastTotalWh)} Wh | IR: Min ${minIR}, Max ${maxIR}, Avg ${avgIR}`);
+    const bankInfo = bankFilter === 'all' ? 'All Banks' : bankFilter;
+    $('#stats').html(`Bank: ${bankInfo} | Total Cells: ${totalCells} | Total Wh: ${formatNumber(totalWh)} | Progress: ${capacityPercent}% | Avg Capacity: ${(avgCapacityWh/1000).toFixed(1)} mWh | Forecast Total: ${formatNumber(forecastTotalWh)} Wh | IR: Min ${minIR}, Max ${maxIR}, Avg ${avgIR}`);
     $('#bracket-stats').html(bracketStats.map((b, i) => `<div class="bracket-card" data-index="${i}"><div class="bracket-summary">${b.text}</div><div class="bracket-list" style="display:none;">${b.list}</div></div>`).join(''));
 }
 
 function displayCells(data) {
-    const filtered = filterStage === 'all' ? data : data.filter(c => (c.stage || 0) == filterStage);
     $('#cell-list').empty();
-    filtered.forEach(cell => {
+    data.forEach(cell => {
         const rechargeDate = cell.rechargeDate ? new Date(cell.rechargeDate).toLocaleDateString() : 'N/A';
         const voltage7daysDate = cell.voltage7daysDate ? new Date(cell.voltage7daysDate).toLocaleDateString() : 'N/A';
         const voltageDrop = cell.voltageRecharge && cell.voltage7days ? (cell.voltageRecharge - cell.voltage7days).toFixed(3) : 'N/A';
@@ -188,15 +228,17 @@ function displayCells(data) {
                 statusText = `On hold (${daysLeft.toFixed(1)} days left)`;
             }
         }
-        $('#cell-list').append(`<li data-id="${cell.cellNumber}"><div class="header"><input type="checkbox" class="cell-select" title="Select this cell for bulk editing"> <span class="cell-id">${cell.cellNumber}</span><span class="status">${statusText}</span></div><div class="buttons"><button class="view-details" title="Show detailed specifications for this cell">View Details</button> <button class="edit-json" title="Open a text editor for direct JSON editing of this cell's data">Edit JSON</button></div><div class="details" style="display:none;">${details}</div></li>`);
+        const cellBank = cell.bank || 'legacy';
+        $('#cell-list').append(`<li data-bank="${cellBank}" data-id="${cell.cellNumber}"><div class="header"><input type="checkbox" class="cell-select" title="Select this cell for bulk editing"> <span class="cell-bank">${cellBank}</span><span class="cell-id">${cell.cellNumber}</span><span class="status">${statusText}</span></div><div class="buttons"><button class="view-details" title="Show detailed specifications for this cell">View Details</button> <button class="edit-json" title="Open a text editor for direct JSON editing of this cell's data">Edit JSON</button></div><div class="details" style="display:none;">${details}</div></li>`);
     });
     $('#cell-list li').click(function(e) {
         if ($(e.target).is('input, button')) return;
         if (editMode) {
             $(this).find('.cell-select').prop('checked', !$(this).find('.cell-select').prop('checked'));
         } else {
+            const bank = $(this).data('bank') || 'legacy';
             const id = $(this).data('id');
-            editCell(id);
+            editCell(bank, id);
         }
     });
     $('#cell-list .view-details').click(function(e) {
@@ -205,8 +247,9 @@ function displayCells(data) {
     });
     $('#cell-list .edit-json').click(function(e) {
         e.stopPropagation();
+        const bank = $(this).closest('li').data('bank') || 'legacy';
         const id = $(this).closest('li').data('id');
-        editJson(id);
+        editJson(bank, id);
     });
 }
 
@@ -216,6 +259,7 @@ function showForm(stage, cell) {
     $('.stage').hide();
     $(`#stage-${stage}`).show();
     // Populate fields
+    $('#bank').val(cell.bank || '');
     $('#cell-number').val(cell.cellNumber || '');
     $('#first-voltage').val(cell.firstVoltage || '');
     $('#internal-resistance').val(cell.internalResistance || '');
@@ -245,13 +289,19 @@ function showForm(stage, cell) {
 }
 
 function saveCell(next) {
-    const cellNumber = isEditing ? currentCell.cellNumber : $('#cell-number').val();
+    const bank = $('#bank').val() || currentBank;
+    if (!bank) {
+        alert('Bank is required');
+        return;
+    }
+    const cellNumber = $('#cell-number').val();
     if (!cellNumber) {
         alert('Cell number is required');
         return;
     }
     const cell = {
-        cellNumber: cellNumber,
+        bank,
+        cellNumber,
         firstVoltage: $('#first-voltage').val(),
         internalResistance: $('#internal-resistance').val(),
         firstChargeVoltage: $('#first-charge-voltage').val(),
@@ -277,19 +327,20 @@ function saveCell(next) {
                     if (next) {
                         currentSelectedIndex++;
                         if (currentSelectedIndex < selectedCells.length) {
-                            editCell(selectedCells[currentSelectedIndex]);
+                            const nextSel = selectedCells[currentSelectedIndex];
+                            editCell(nextSel.bank, nextSel.cellNumber);
                         } else {
                             selectedCells = [];
                             currentSelectedIndex = -1;
                             hideForm();
                         }
                     } else {
-                        // For selected, perhaps stay or next stage, but for simplicity, next stage
                         currentStage++;
                         if (currentStage > 4) {
                             currentSelectedIndex++;
                             if (currentSelectedIndex < selectedCells.length) {
-                                editCell(selectedCells[currentSelectedIndex]);
+                                const nextSel = selectedCells[currentSelectedIndex];
+                                editCell(nextSel.bank, nextSel.cellNumber);
                             } else {
                                 selectedCells = [];
                                 currentSelectedIndex = -1;
@@ -302,9 +353,10 @@ function saveCell(next) {
                 } else {
                     // Normal editing
                     if (next) {
-                        const currentIndex = cells.findIndex(c => c.cellNumber == currentCell.cellNumber);
+                        const currentIndex = cells.findIndex(c => c.bank === currentBank && c.cellNumber === currentCell.cellNumber);
                         if (currentIndex < cells.length - 1) {
-                            editCell(cells[currentIndex + 1].cellNumber);
+                            const nextCell = cells[currentIndex + 1];
+                            editCell(nextCell.bank, nextCell.cellNumber);
                         } else {
                             hideForm();
                         }
@@ -328,10 +380,12 @@ function saveCell(next) {
     });
 }
 
-function editCell(id) {
-    $.get(`/api/cells/${id}`, function(cell) {
+function editCell(bank, cellNumber) {
+    currentBank = bank;
+    $.get(`/api/cells/${bank}/${cellNumber}`, function(data) {
+        const cell = data;
         isEditing = true;
-        let stage = (cell.stage || 0) + 1;
+        let stage = (parseInt(cell.stage) || 0) + 1;
         if (stage > 4) stage = 4;
         showForm(stage, cell);
     });
@@ -339,10 +393,11 @@ function editCell(id) {
 
 function hideForm() {
     $('#form-container').hide();
+    currentBank = '';
 }
 
-function editJson(id) {
-    $.get(`/api/cells/${id}`, function(cell) {
+function editJson(bank, cellNumber) {
+    $.get(`/api/cells/${bank}/${cellNumber}`, function(cell) {
         $('#json-form').empty();
         for (const key in cell) {
             if (cell.hasOwnProperty(key)) {
