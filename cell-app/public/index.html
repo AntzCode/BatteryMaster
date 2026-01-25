@@ -25,6 +25,7 @@
             <button id="export-jsonl" title="Download all cell data as a JSONL file for backup or transfer">Export JSONL</button>
             <input type="file" id="import-file" accept=".jsonl" title="Select a JSONL file from a previous export to merge into the current data">
             <button id="import-jsonl" title="Merge data from the selected JSONL file into the current cell list">Import JSONL</button>
+            <a href="battery-builder.html" class="control-button" title="Build battery packs from available tested cells">Battery Builder</a>
         </div>
         <select id="bank-filter" title="Filter the cell list to show only cells from the selected bank">
             <option value="all">All Banks</option>
@@ -36,6 +37,7 @@
             <option value="2">Charging</option>
             <option value="3">On hold</option>
             <option value="4">Tested</option>
+            <option value="5">In Battery</option>
         </select>
     </div>
     <ul id="cell-list"></ul>

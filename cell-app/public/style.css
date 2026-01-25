@@ -284,3 +284,213 @@ button:hover {
         padding: 15px;
     }
 }
+
+/* Battery Builder Styles */
+#existing-batteries, #builder-section, #available-cells, #selected-preview {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+.group-stat {
+    font-weight: bold;
+    margin: 5px 0;
+    color: #007bff;
+    padding: 5px;
+    background: rgba(0, 123, 255, 0.1);
+    border-radius: 3px;
+}
+
+.group-label {
+    font-weight: bold;
+    background: #4CAF50;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 5px;
+    min-width: 120px;
+    text-align: center;
+    font-size: 0.9em;
+}
+
+.imbalance {
+    font-weight: bold;
+    margin-left: 10px;
+}
+
+.imbalance.warning {
+    color: #f44336;
+}
+
+/* Saved battery groups */
+.battery-group {
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    background: #f9f9f9;
+}
+
+.group-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+}
+
+.saved-cell {
+    padding: 5px 10px;
+    background: #e8f5e8;
+    border: 1px solid #4CAF50;
+    border-radius: 3px;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+.saved-cell.located {
+    border-color: #ccc !important;
+    background-color: #f0f0f0 !important;
+}
+
+.battery-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.delete-battery {
+    background: #f44336;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 0.9em;
+    transition: background 0.3s;
+}
+
+.delete-battery:hover {
+    background: #da190b;
+}
+
+#batteries-list {
+    list-style: none;
+    padding: 0;
+}
+
+#batteries-list li {
+    padding: 10px;
+    border: 1px solid #ddd;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    background: #f9f9f9;
+}
+
+#batteries-list details ul {
+    margin: 10px 0;
+    padding-left: 20px;
+}
+
+#battery-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+#battery-form label {
+    display: flex;
+    flex-direction: column;
+    font-weight: bold;
+}
+
+#battery-form input {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    width: 120px;
+}
+
+.cell-item {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+}
+
+.cell-item:last-child {
+    border-bottom: none;
+}
+
+.cell-item label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.cell-item input[type="checkbox"] {
+    margin-right: 10px;
+    transform: scale(1.2);
+}
+
+#selected-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.series-row {
+    display: flex;
+    gap: 5px;
+}
+
+.parallel-cell {
+    flex: 1;
+    padding: 10px;
+    border: 2px solid #4CAF50;
+    border-radius: 5px;
+    background: #e8f5e8;
+    text-align: center;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9em;
+}
+
+.parallel-cell.empty {
+    border-color: #ccc;
+    background: #f0f0f0;
+    color: #999;
+}
+
+#back-home, .control-button {
+    display: inline-block;
+    padding: 8px 15px;
+    background: #2196F3;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    font-size: 14px;
+    transition: background 0.3s;
+    margin-right: 10px;
+}
+
+#back-home:hover, .control-button:hover {
+    background: #1976D2;
+}
+
+@media (max-width: 600px) {
+    #battery-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    #battery-form input {
+        width: 100%;
+    }
+    
+    .series-row {
+        flex-direction: column;
+    }
+}

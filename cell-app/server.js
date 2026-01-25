@@ -159,4 +159,127 @@ app.get('/api/banks', (req, res) => {
   });
 });
 
+// API to get all batteries
+app.get('/api/batteries', (req, res) => {
+  const batteriesDir = path.join(__dirname, 'data', 'batteries');
+  let batteries = [];
+  try {
+    if (!fs.existsSync(batteriesDir)) {
+      return res.json([]);
+    }
+    const files = fs.readdirSync(batteriesDir).filter(f => f.endsWith('.json'));
+    batteries = files.map(f => {
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(batteriesDir, f), 'utf8'));
+        data.id = f.replace('.json', '');
+        return data;
+      } catch (e) {
+        console.error(e);
+        return null;
+      }
+    }).filter(Boolean);
+    batteries.sort((a, b) => (b.createdDate || 0) - (a.createdDate || 0));
+    res.json(batteries);
+  } catch (err) {
+    res.status(500).json({error: err.message});
+  }
+});
+
+// API to get single battery
+app.get('/api/batteries/:id', (req, res) => {
+  const batteriesDir = path.join(__dirname, 'data', 'batteries');
+  const filePath = path.join(batteriesDir, `${req.params.id}.json`);
+  if (fs.existsSync(filePath)) {
+    try {
+      const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      data.id = req.params.id;
+      res.json(data);
+    } catch (e) {
+      res.status(500).json({error: e.message});
+    }
+  } else {
+    res.status(404).send('Battery not found');
+  }
+});
+
+// API to save battery
+app.post('/api/batteries', (req, res) => {
+  const battery = req.body;
+  if (!battery.id) {
+    battery.id = Date.now().toString();
+  }
+  if (!battery.name) {
+    return res.status(400).send('Battery name required');
+  }
+  const batteriesDir = path.join(__dirname, 'data', 'batteries');
+  fs.mkdirSync(batteriesDir, { recursive: true });
+  const filePath = path.join(batteriesDir, `${battery.id}.json`);
+
+  // Update cells' usedInBattery
+  const dataDir = path.join(__dirname, 'data');
+  if (battery.cells && battery.cells.length > 0) {
+    battery.cells.forEach(cellRef => {
+      let cellFilePath;
+      const bank = cellRef.bank || 'legacy';
+      if (bank === 'legacy') {
+        cellFilePath = path.join(dataDir, `${cellRef.cellNumber}.json`);
+      } else {
+        const cellBankDir = path.join(dataDir, bank);
+        cellFilePath = path.join(cellBankDir, `${cellRef.cellNumber}.json`);
+      }
+      if (fs.existsSync(cellFilePath)) {
+        let cellData = JSON.parse(fs.readFileSync(cellFilePath, 'utf8'));
+        cellData.usedInBattery = battery.id;
+        cellData.batteryName = battery.name;
+        cellData.stage = 5;
+        fs.writeFileSync(cellFilePath, JSON.stringify(cellData, null, 2));
+      }
+    });
+  }
+
+  // Save battery
+  battery.createdDate = battery.createdDate || new Date().toISOString();
+  fs.writeFileSync(filePath, JSON.stringify(battery, null, 2));
+  res.sendStatus(200);
+});
+
+// API to delete battery
+app.delete('/api/batteries/:id', (req, res) => {
+  const batteriesDir = path.join(__dirname, 'data', 'batteries');
+  const filePath = path.join(batteriesDir, `${req.params.id}.json`);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).send('Battery not found');
+  }
+  try {
+    const battery = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    // Clear usedInBattery on cells
+    const dataDir = path.join(__dirname, 'data');
+    if (battery.cells && battery.cells.length > 0) {
+      battery.cells.forEach(cellRef => {
+        let cellFilePath;
+        const bank = cellRef.bank || 'legacy';
+        if (bank === 'legacy') {
+          cellFilePath = path.join(dataDir, `${cellRef.cellNumber}.json`);
+        } else {
+          const cellBankDir = path.join(dataDir, bank);
+          cellFilePath = path.join(cellBankDir, `${cellRef.cellNumber}.json`);
+        }
+        if (fs.existsSync(cellFilePath)) {
+          let cellData = JSON.parse(fs.readFileSync(cellFilePath, 'utf8'));
+          if (cellData.usedInBattery === req.params.id) {
+            delete cellData.usedInBattery;
+            delete cellData.batteryName;
+            cellData.stage = 4;
+            fs.writeFileSync(cellFilePath, JSON.stringify(cellData, null, 2));
+          }
+        }
+      });
+    }
+    fs.unlinkSync(filePath);
+    res.sendStatus(200);
+  } catch (e) {
+    res.status(500).json({error: e.message});
+  }
+});
+
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

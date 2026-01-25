@@ -43,6 +43,33 @@ Those are the five stages of testing and they are labeled as such:
 4. **On hold**: Recharge voltage entered
 5. **Tested**: 7-day voltage and IR entered
 
+## Battery Builder
+
+The Battery Builder page (accessible from "Battery Builder" button on main page) allows building packs from tested cells (stage 4, not used).
+
+### Features
+
+- **Bank Filter**: Select bank or all for available cells.
+- **S/P Configuration**: Specify series/parallel count.
+- **Available Cells**: Lists tested, unused cells sorted by capacity desc, IR asc.
+- **Intelligent Build**: 
+  - Adaptive capacity filter (±1.5σ from mean).
+  - IR <80mΩ.
+  - Least-loaded greedy assignment to balance series groups by total mWh.
+  - Parallel effective IR (harmonic mean).
+  - Imbalance % (max-min / min *100), warning if >3%.
+- **Manual Selection**: Checkbox select cells.
+- **Preview**: Group stats, grid layout, pack energy limited by weakest group.
+- **Save**: Marks cells stage=5 "In Battery (name)", saves groups for reload.
+- **Delete**: Frees cells (stage=4), deletes battery.
+
+Saved batteries listed with summary stats, expandable groups with mini-grid.
+
+### Main Page Integration
+
+- Stage 5 "In Battery (BatteryName)" status, filterable.
+- Cells excluded from builder until deleted.
+
 ## Features
 
 - **Multi-stage Cell Entry**: Enter cell data through sequential stages (initial specs, charge voltage, capacity, recharge, 7-day testing)
@@ -51,8 +78,9 @@ Those are the five stages of testing and they are labeled as such:
 - **Data Persistence**: All data saved as JSON files on the server
 - **Authentication**: Cookie-based login for security
 - **Export/Import**: Export all data to JSONL format, import to merge data
-- **Filtering**: Filter cells by testing stage
-- **Status Tracking**: Automatic status updates based on completion stage
+- **Filtering**: Filter cells by testing stage or bank
+- **Status Tracking**: Automatic status updates based on completion stage and battery usage
+- **Battery Builder**: Intelligent pack assembly with balancing and stats
 
 ## Prerequisites
 
@@ -115,9 +143,13 @@ The app will be available at `http://localhost:3000`
 
 - Click "Edit JSON" on any cell for direct JSON editing (for corrections)
 
+### Battery Builder
+
+See dedicated section above.
+
 ## File Structure
 
-- `data/`: JSON files for each cell
+- `data/`: JSON files for each cell and `batteries/` subdirectory
 - `public/`: Web assets (HTML, CSS, JS)
 - `server.js`: Node.js Express server
 - `Dockerfile`: Docker container configuration
@@ -127,6 +159,7 @@ The app will be available at `http://localhost:3000`
 - If login fails, ensure you're using the correct password
 - For import/export issues, check browser console for errors
 - Data is persisted in the `data` directory within the Docker container
+- Battery cells not hiding: check stage=5 and usedInBattery in cell JSON
 
 ## Security
 
@@ -142,6 +175,4 @@ No support is offered for this product. You can modify your own copy of it or ge
 
 This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
 
-## Support
-
-In case of problems, check the application logs or examine the JSON files in the data directory.
+Author: Anthony Gallon, Owner/Licensor: AntzCode Ltd <https://www.antzcode.com>, Contact: https://github.com/AntzCode

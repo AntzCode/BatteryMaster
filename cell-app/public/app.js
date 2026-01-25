@@ -218,7 +218,11 @@ function displayCells(data) {
         const voltageDrop = cell.voltageRecharge && cell.voltage7days ? (cell.voltageRecharge - cell.voltage7days).toFixed(3) : 'N/A';
         const dropPerMonth = voltageDrop !== 'N/A' ? (voltageDrop * 30 / 7).toFixed(3) : 'N/A';
         const details = `Voltage: ${cell.firstVoltage || 'N/A'}<br>IR: ${cell.internalResistance || 'N/A'}<br>Charge V: ${cell.firstChargeVoltage || 'N/A'}<br>Cap mAh: ${cell.capacityMah || 'N/A'}<br>Cap mWh: ${cell.capacityMwh || 'N/A'}<br>Flat V: ${cell.voltageFlat || 'N/A'}<br>Recharge V: ${cell.voltageRecharge || 'N/A'}<br>Recharge Date: ${rechargeDate}<br>7 Days V: ${cell.voltage7days || 'N/A'}<br>7 Days IR: ${cell.ir7days || 'N/A'}<br>7 Days Date: ${voltage7daysDate}<br>Voltage Drop: ${voltageDrop}<br>Drop/Month: ${dropPerMonth}`;
-        let statusText = ['New', 'Testing', 'Charging', 'On hold', 'Tested'][cell.stage] || 'New';
+        let statusText = ['New', 'Testing', 'Charging', 'On hold', 'Tested', 'In Battery'][parseInt(cell.stage) || 0] || 'New';
+        if (statusText === 'In Battery') {
+            const batName = cell.batteryName || cell.usedInBattery || 'Unknown';
+            statusText += ` (${batName})`;
+        }
         if (cell.stage === 3 && cell.rechargeDate) {
             const rechargeDateObj = new Date(cell.rechargeDate);
             if (!isNaN(rechargeDateObj.getTime())) {
