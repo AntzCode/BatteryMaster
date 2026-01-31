@@ -7,6 +7,7 @@ let currentSelectedIndex = -1;
 let editMode = false;
 let filterStage = 'all';
 let bankFilter = 'all';
+let banks = [];
 let currentBank = '';
 
 $(document).ready(function() {
@@ -135,7 +136,8 @@ $(document).ready(function() {
 });
 
 function loadBanks() {
-    $.get('/api/banks', function(banks) {
+    $.get('/api/banks', function(apiBanks) {
+        banks = apiBanks;
         let options = '<option value="all">All Banks</option>';
         banks.forEach(bank => {
             options += `<option value="${bank}">${bank}</option>`;
@@ -183,14 +185,15 @@ function formatNumber(num) {
 }
 
 function calculateStats(data) {
-    const totalCells = data.length;
-    const totalWh = data.reduce((sum, c) => sum + (parseFloat(c.capacityMwh) || 0), 0) * 1000;
-    const withCapacity = data.filter(c => (c.stage || 0) >= 2).length;
+    const availableCells = data.filter(c => parseInt(c.stage || 0) < 5);
+    const totalCells = availableCells.length;
+    const totalWh = availableCells.reduce((sum, c) => sum + (parseFloat(c.capacityMwh) || 0), 0) * 1000;
+    const withCapacity = availableCells.filter(c => (c.stage || 0) >= 2).length;
     const capacityPercent = totalCells > 0 ? ((withCapacity / totalCells) * 100).toFixed(1) : 0;
-    const cellsWithCapacity = data.filter(c => c.capacityMwh);
+    const cellsWithCapacity = availableCells.filter(c => c.capacityMwh);
     const avgCapacityWh = cellsWithCapacity.length > 0 ? (totalWh / cellsWithCapacity.length) : 0;
     const forecastTotalWh = withCapacity > 0 ? (avgCapacityWh * totalCells) : totalWh;
-    const irValues = data.map(c => parseFloat(c.internalResistance)).filter(v => !isNaN(v));
+    const irValues = availableCells.map(c => parseFloat(c.internalResistance)).filter(v => !isNaN(v));
     const minIR = irValues.length > 0 ? Math.min(...irValues).toFixed(1) : 'N/A';
     const maxIR = irValues.length > 0 ? Math.max(...irValues).toFixed(1) : 'N/A';
     const avgIR = irValues.length > 0 ? (irValues.reduce((a, b) => a + b, 0) / irValues.length).toFixed(1) : 'N/A';
@@ -203,7 +206,7 @@ function calculateStats(data) {
         { range: '>100mΩ', min: 100, max: Infinity }
     ];
     const bracketStats = brackets.map(b => {
-        const cellsInBracket = data.filter(c => {
+        const cellsInBracket = availableCells.filter(c => {
             const ir = parseFloat(c.internalResistance);
             return !isNaN(ir) && ir >= b.min && ir < b.max;
         }).sort((a, b) => parseInt(a.cellNumber) - parseInt(b.cellNumber));
@@ -217,7 +220,7 @@ function calculateStats(data) {
     });
 
     const bankInfo = bankFilter === 'all' ? 'All Banks' : bankFilter;
-    $('#stats').html(`Bank: ${bankInfo} | Total Cells: ${totalCells} | Total Wh: ${formatNumber(totalWh)} | Progress: ${capacityPercent}% | Avg Capacity: ${(avgCapacityWh/1000).toFixed(1)} mWh | Forecast Total: ${formatNumber(forecastTotalWh)} Wh | IR: Min ${minIR}, Max ${maxIR}, Avg ${avgIR}`);
+    $('#stats').html(`Bank: ${bankInfo} | Available Cells: ${totalCells} | Total Wh: ${formatNumber(totalWh)} | Progress: ${capacityPercent}% | Avg Capacity: ${(avgCapacityWh/1000).toFixed(1)} mWh | Forecast Total: ${formatNumber(forecastTotalWh)} Wh | IR: Min ${minIR}, Max ${maxIR}, Avg ${avgIR}`);
     $('#bracket-stats').html(bracketStats.map((b, i) => `<div class="bracket-card" data-index="${i}"><div class="bracket-summary">${b.text}</div><div class="bracket-list" style="display:none;">${b.list}</div></div>`).join(''));
 }
 
@@ -268,11 +271,21 @@ function displayCells(data) {
     });
 }
 
+function populateBankSelect() {
+    let bankSelect = $('#bank');
+    console.log({banks});
+    banks.forEach(bank => {
+        let opt = $(`<option value="${bank}">${bank}</option>`);
+        bankSelect.append(opt);
+    });
+}
+
 function showForm(stage, cell) {
     $('#form-container').show().toggleClass('editing', isEditing);
     $('#form-title').text(isEditing ? `Edit Cell ${cell.cellNumber}` : 'Add Cell');
     $('.stage').hide();
     $(`#stage-${stage}`).show();
+    populateBankSelect();
     // Populate fields
     $('#bank').val(cell.bank || '');
     $('#cell-number').val(cell.cellNumber || '');
@@ -417,7 +430,26 @@ function editJson(bank, cellNumber) {
         for (const key in cell) {
             if (cell.hasOwnProperty(key)) {
                 const value = cell[key] !== null && cell[key] !== undefined ? cell[key] : '';
-                $('#json-form').append(`<div><label>${key}: <input type="text" name="${key}" value="${value}"></label></div>`);
+                let fieldHtml;
+                if (key === 'bank') {
+                    fieldHtml = `<select id="${key}" name="${key}" required>`;
+                    fieldHtml += '<option value="">Select Bank</option>';
+                    console.log({banks});
+                    banks.forEach(bank => {
+                        const selected = (bank === value) ? ' selected' : '';
+                        fieldHtml += `<option value="${bank}"${selected}>${bank}</option>`;
+                    });
+                    fieldHtml += `<option value="legacy"${value === 'legacy' ? ' selected' : ''}>Legacy</option>`;
+                    fieldHtml += '</select>';
+                } else {
+                    let inputHtml = `<input type="text" id="${key}" name="${key}" value="${value}"`;
+                    if (key === 'usedInBattery' || key === 'batteryName') {
+                        inputHtml += ' readonly';
+                    }
+                    inputHtml += '>';
+                    fieldHtml = inputHtml;
+                }
+                $('#json-form').append(`<label for="${key}">${key}:</label>${fieldHtml}`);
             }
         }
         $('#json-modal').show();

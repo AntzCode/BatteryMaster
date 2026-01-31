@@ -129,6 +129,12 @@ h1 {
     vertical-align: middle;
 }
 
+.right-filters {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
 #bracket-stats {
     display: flex;
     flex-wrap: wrap;
@@ -182,7 +188,6 @@ form {
 }
 
 #form-container.editing {
-    background: #f0f0f0;
     padding: 10px;
     border-radius: 8px;
 }
@@ -235,6 +240,21 @@ button:hover {
     box-shadow: 0 0 5px rgba(76, 175, 80, 0.5);
 }
 
+#bank-filter {
+    padding: 8px 15px;
+    border: none;
+    border-radius: 5px;
+    background: #4CAF50;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#bank-filter:focus {
+    outline: none;
+    box-shadow: 0 0 5px rgba(76, 175, 80, 0.5);
+}
+
 .modal {
     position: fixed;
     top: 0;
@@ -267,10 +287,61 @@ button:hover {
     margin-bottom: 10px;
 }
 
-#json-form input {
+#json-form label {
+    display: block;
+    margin-bottom: 12px;
+    font-weight: 500;
+    color: #333;
+}
+
+#json-form input,
+#json-form select {
+    display: block;
     width: 100%;
-    padding: 5px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
     box-sizing: border-box;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 16px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+#json-form input:focus,
+#json-form select:focus {
+    outline: none;
+    border-color: #4CAF50;
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+}
+
+#cell-form label {
+    display: block;
+    margin-bottom: 12px;
+    font-weight: 500;
+    color: #333;
+}
+
+#cell-form input,
+#cell-form select {
+    display: block;
+    width: 100%;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 16px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+#cell-form input:focus {
+    outline: none;
+    border-color: #4CAF50;
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+}
+
+.stage {
+    margin-bottom: 24px;
 }
 
 .modal-buttons {
