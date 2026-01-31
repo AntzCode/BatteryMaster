@@ -10,6 +10,12 @@ let bankFilter = 'all';
 let currentBank = '';
 
 $(document).ready(function() {
+    // Parse URL params for pre-filtering
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('bank')) {
+        bankFilter = decodeURIComponent(urlParams.get('bank'));
+    }
+
     loadBanks();
     loadCells();
     $('#add-cell').click(function() {
@@ -136,6 +142,11 @@ function loadBanks() {
         });
         options += '<option value="legacy">Legacy</option>';
         $('#bank-filter').html(options);
+
+        // Set pre-filter from URL if valid
+        if (bankFilter !== 'all' && $(`#bank-filter option[value="${bankFilter}"]`).length > 0) {
+            $('#bank-filter').val(bankFilter);
+        }
     }).fail(function() {
         $('#bank-filter').html('<option value="all">All Banks</option><option value="legacy">Legacy</option>');
     });

@@ -494,3 +494,219 @@ button:hover {
         flex-direction: column;
     }
 }
+
+/* Navigation Styles */
+#main-nav {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+#main-nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    justify-content: flex-start;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+#main-nav li {
+    margin: 0;
+}
+
+.nav-link {
+    display: inline-block;
+    padding: 12px 24px;
+    background: #4CAF50;
+    color: white;
+    text-decoration: none;
+    border-radius: 25px;
+    font-weight: bold;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.nav-link:hover,
+.nav-link.active {
+    background: #45a049;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Dashboard Styles */
+#dashboard-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.95));
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    flex: 1 1 250px;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.stat-card h3 {
+    margin: 0 0 10px 0;
+    color: #4a4a4a;
+    font-size: 1.1em;
+}
+
+.stat-value {
+    font-size: 2.5em;
+    font-weight: bold;
+    color: #4CAF50;
+    margin: 0;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+#recent-activity {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+#recent-activity h2 {
+    margin-top: 0;
+    color: #4a4a4a;
+}
+
+#recent-batteries {
+    list-style: none;
+    padding: 0;
+}
+
+#recent-batteries li {
+    background: #f9f9f9;
+    padding: 15px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border-left: 4px solid #4CAF50;
+    transition: background 0.3s;
+    cursor: pointer;
+}
+
+#recent-batteries li:hover {
+    background: #e8f5e8;
+}
+
+#recent-batteries li a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Responsive nav */
+@media (max-width: 768px) {
+    #main-nav ul {
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .nav-link {
+        padding: 10px 20px;
+        font-size: 14px;
+    }
+    
+    #dashboard-stats {
+        flex-direction: column;
+    }
+}
+
+/* Banks Section Styles */
+#banks-section {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+#banks-section h2 {
+    margin-top: 0;
+    color: #4a4a4a;
+}
+
+#banks-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.bank-card {
+    background: linear-gradient(135deg, rgba(76, 175, 80, 0.1), rgba(76, 175, 80, 0.05));
+    padding: 20px;
+    border-radius: 12px;
+    flex: 1 1 220px;
+    text-align: center;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.bank-card:hover {
+    background: linear-gradient(135deg, rgba(76, 175, 80, 0.2), rgba(76, 175, 80, 0.1));
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(76, 175, 80, 0.25);
+    border-color: rgba(76, 175, 80, 0.3);
+}
+
+.bank-card a {
+    color: #333;
+    text-decoration: none;
+    font-weight: bold;
+    width: 100%;
+}
+
+.bank-name {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 1.1em;
+}
+
+.bank-count {
+    font-size: 1.4em;
+    color: #4CAF50;
+    font-weight: bold;
+}
+
+.no-banks {
+    color: #999;
+    font-style: italic;
+}
+
+@media (max-width: 768px) {
+    #banks-list {
+        flex-direction: column;
+    }
+    
+    .bank-card {
+        flex: none;
+    }
+}
