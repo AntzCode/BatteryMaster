@@ -4,6 +4,8 @@ let banks = [];
 let availableCells = [];
 let selectedCells = [];
 let packGroups = [];
+let unassignedCells = [];
+let manualGroups = [];
 let locatedCells = new Set();
 
 $(document).ready(function() {
@@ -15,11 +17,11 @@ $(document).ready(function() {
         window.location.href = '/logout';
     });
     $('#series, #parallel').on('input', updateRequiredCount);
-    $('#find-cells').click(findAvailableCells);
     $('#intelligent-build').click(intelligentBuild);
     $('#auto-select').click(autoSelectCells);
+    $('#auto-select-worst').click(autoSelectWorstCells);
     $('#clear-selection').click(clearSelection);
-    $('#battery-form').submit(saveBattery);
+    $('#save-battery').click(saveBattery);
     $('#lookup-cell').click(function() {
         $('#lookup-modal').show();
         $('#cell-number-input').focus();
@@ -47,6 +49,50 @@ $(document).ready(function() {
             });
         }
     });
+
+    // Drag and drop handlers for manual grouping
+    $(document).on('dragstart', '.draggable-cell', function(e) {
+        const $cell = $(this);
+        const bank = $cell.data('bank');
+        const cellNumber = $cell.data('cell');
+        const cap = parseFloat($cell.data('cap') || 0);
+        const ir = parseFloat($cell.data('ir') || 999);
+        const cellData = {bank, cellNumber, capacityMwh: cap, ir};
+        e.originalEvent.dataTransfer.setData('text/plain', JSON.stringify(cellData));
+        $cell.addClass('dragging');
+    });
+
+    $(document).on('dragend', '.draggable-cell', function() {
+        $(this).removeClass('dragging');
+    });
+
+    $(document).on('dragenter', '.drop-zone', function(e) {
+        e.preventDefault();
+        e.originalEvent.dataTransfer.dropEffect = 'move';
+        $(this).addClass('drag-over');
+    });
+
+    $(document).on('dragleave', '.drop-zone', function(e) {
+        if (!$(e.relatedTarget).closest('.drop-zone').length) {
+            $(this).removeClass('drag-over');
+        }
+    });
+
+    $(document).on('dragover', '.drop-zone', function(e) {
+        e.preventDefault();
+        e.originalEvent.dataTransfer.dropEffect = 'move';
+    });
+
+    $(document).on('drop', '.drop-zone', function(e) {
+        e.preventDefault();
+        const cellStr = e.originalEvent.dataTransfer.getData('text/plain');
+        const cell = JSON.parse(cellStr);
+        const targetGroupIdx = parseInt($(this).data('group'));
+        handleDrop(cell, targetGroupIdx);
+        displaySelectedPreview();
+    });
+
+    $(document).on('click', '#auto-arrange-btn', autoArrangeGroups);
 });
 
 function loadData() {
@@ -74,6 +120,7 @@ function loadData() {
         $('#lookup-bank-select').html(`<option value="">Select Bank</option>` + lookupOptions);
 
         updateRequiredCount(); // Initial
+        findAvailableCells();
     });
 }
 
@@ -201,6 +248,16 @@ function updateSelection() {
         selectedCells.push({bank, cellNumber, capacityMwh: cap, ir});
     });
     selectedCells.sort((a, b) => b.capacityMwh - a.capacityMwh);
+    const s = parseInt($('#series').val()) || 1;
+    const p = parseInt($('#parallel').val()) || 1;
+    const required = s * p;
+    if (selectedCells.length === required) {
+        unassignedCells = [...selectedCells];
+        manualGroups = Array.from({length: s}, () => ({cells: []}));
+    } else {
+        unassignedCells = [];
+        manualGroups = [];
+    }
     displaySelectedPreview();
     updateSaveButton();
 }
@@ -239,30 +296,88 @@ function displaySelectedPreview() {
             rowHtml += '</div>';
             gridHtml.push(rowHtml);
         });
-    } else {
-        totalMwh = selectedCells.reduce((sum, c) => sum + c.capacityMwh, 0);
-        const totalWh = totalMwh * 1000;
-        const nominalV = 3.7 * s;
-        const maxV = 4.2 * s;
-        const avgMwh = selectedCells.length > 0 ? totalMwh / selectedCells.length : 0;
-        $('#pack-stats').html(`
-            Selected: ${selectedCells.length}/${s*p} cells | Total: ${totalWh.toFixed(0)} Wh | Avg: ${avgMwh.toFixed(2)} mWh/cell | Nominal: ${nominalV}V | Max: ${maxV}V
-        `);
-        for (let row = 0; row < s; row++) {
-            let rowHtml = '<div class="series-row">';
-            for (let col = 0; col < p; col++) {
-                const idx = row * p + col;
-                if (idx < selectedCells.length) {
-                    const cell = selectedCells[idx];
-                    rowHtml += `<div class="parallel-cell">${cell.bank}-${cell.cellNumber} (${cell.capacityMwh.toFixed(2)} mWh)</div>`;
-                } else {
-                    rowHtml += '<div class="parallel-cell empty">Empty</div>';
-                }
-            }
-            rowHtml += '</div>';
-            gridHtml.push(rowHtml);
-        }
-    }
+    } else if (manualGroups.length > 0) {
+           let manualHtml = '<div class="manual-section">';
+           const unassignedTotalMwh = unassignedCells.reduce((sum, cell) => sum + cell.capacityMwh, 0);
+           const unassignedWh = (unassignedTotalMwh / 1000).toFixed(1);
+           manualHtml += '<div class="drop-zone unassigned-section" data-group="-1"><h4>Unassigned: ' + unassignedWh + ' Wh (' + unassignedCells.length + ' cells)</h4><div class="cells-container">';
+           unassignedCells.forEach(function(cell) {
+               manualHtml += '<div class="draggable-cell" data-bank="' + cell.bank + '" data-cell="' + cell.cellNumber + '" data-cap="' + cell.capacityMwh + '" data-ir="' + cell.ir + '" draggable="true">' + cell.bank + '-' + cell.cellNumber + ' (' + cell.capacityMwh.toFixed(2) + 'mWh)</div>';
+           });
+           manualHtml += '</div></div>';
+           if (unassignedCells.length > 0) {
+               manualHtml += '<div style="text-align: center; margin: 20px 0; padding: 10px; border: 1px solid #ddd; border-radius: 6px; background: #f8f9fa;"><button id="auto-arrange-btn" type="button" style="padding: 12px 24px; background: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; box-shadow: 0 4px 8px rgba(0,123,255,0.3);">🔄 Auto-Arrange</button></div>';
+           }
+           manualGroups.forEach(function(group, idx) {
+               const groupTotalMwh = group.cells.reduce((sum, cell) => sum + cell.capacityMwh, 0);
+               const groupWh = (groupTotalMwh / 1000).toFixed(1);
+               const groupEffIr = parallelIR(group.cells).toFixed(1);
+               manualHtml += '<div class="drop-zone group-section" data-group="' + idx + '"><h4>Group ' + (idx+1) + ': ' + groupWh + ' Wh, Eff IR ' + groupEffIr + ' mΩ (' + group.cells.length + '/' + p + ')</h4><div class="cells-container">';
+               group.cells.forEach(function(cell) {
+                   manualHtml += '<div class="draggable-cell" data-bank="' + cell.bank + '" data-cell="' + cell.cellNumber + '" data-cap="' + cell.capacityMwh + '" data-ir="' + cell.ir + '" draggable="true">' + cell.bank + '-' + cell.cellNumber + ' (' + cell.capacityMwh.toFixed(2) + 'mWh)</div>';
+               });
+               manualHtml += '</div></div>';
+           });
+           manualHtml += '</div>';
+           $('#selected-grid').html(manualHtml);
+           const assignedCount = manualGroups.reduce((sum, g) => sum + g.cells.length, 0);
+           const isManualComplete = unassignedCells.length === 0 && assignedCount === s * p;
+           let packStatsHtml;
+           if (isManualComplete) {
+               let manualTotals = manualGroups.map(g => g.cells.reduce((sum, cell) => sum + cell.capacityMwh, 0));
+               const weakestMwh = Math.min(...manualTotals);
+               const packEnergyWh = ((weakestMwh * s) / 1000).toFixed(3);
+               const weakestWh = (weakestMwh / 1000).toFixed(3);
+               const totalMwh = manualTotals.reduce((sum, t) => sum + t, 0);
+               const totalWh = (totalMwh / 1000).toFixed(1);
+               const nominalV = (3.7 * s).toFixed(1);
+               const maxV = (4.2 * s).toFixed(1);
+               const spread = Math.max(...manualTotals) - weakestMwh;
+               const imbalancePct = (spread / weakestMwh * 100).toFixed(1);
+               const warningClass = parseFloat(imbalancePct) > 3 ? 'warning' : '';
+               const imbalanceHtml = `<span class="imbalance ${warningClass}">Imbalance: ${imbalancePct}% ${warningClass ? '⚠️' : '✅'}</span>`;
+               packStatsHtml = `Manual: ${s*p}/${s*p} cells | Pack Energy (limited by weakest group): ${packEnergyWh} Wh | Weakest group: ${weakestWh} Wh | Total: ${totalWh} Wh | Nominal: ${nominalV}V | Max: ${maxV}V | ${imbalanceHtml}`;
+           } else {
+               packStatsHtml = `Manual grouping: ${assignedCount}/${s*p} assigned | ${unassignedCells.length} unassigned | Drag cells to groups (max ${p}/group)`;
+           }
+           $('#pack-stats').html(packStatsHtml);
+
+           if (isManualComplete) {
+               let $reviewBtn = $('#proceed-review-btn');
+               if ($reviewBtn.length === 0) {
+                   $reviewBtn = $('<button id="proceed-review-btn" type="button" style="padding: 12px 24px; background: #28a745; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; box-shadow: 0 4px 8px rgba(40,167,69,0.3);">✅ Proceed to Review</button>');
+                   $reviewBtn.on('click', proceedToReview);
+                   $('#action-buttons').append($reviewBtn);
+               }
+               $reviewBtn.show();
+           } else {
+               $('#proceed-review-btn').hide();
+           }
+           return;
+       } else {
+           totalMwh = selectedCells.reduce((sum, c) => sum + c.capacityMwh, 0);
+           const totalWh = totalMwh * 1000;
+           const nominalV = 3.7 * s;
+           const maxV = 4.2 * s;
+           const avgMwh = selectedCells.length > 0 ? totalMwh / selectedCells.length : 0;
+           $('#pack-stats').html(`
+               Selected: ${selectedCells.length}/${s*p} cells | Total: ${totalWh.toFixed(0)} Wh | Avg: ${avgMwh.toFixed(2)} mWh/cell | Nominal: ${nominalV}V | Max: ${maxV}V
+           `);
+           for (let row = 0; row < s; row++) {
+               let rowHtml = '<div class="series-row">';
+               for (let col = 0; col < p; col++) {
+                   const idx = row * p + col;
+                   if (idx < selectedCells.length) {
+                       const cell = selectedCells[idx];
+                       rowHtml += `<div class="parallel-cell">${cell.bank}-${cell.cellNumber} (${cell.capacityMwh.toFixed(2)} mWh)</div>`;
+                   } else {
+                       rowHtml += '<div class="parallel-cell empty">Empty</div>';
+                   }
+               }
+               rowHtml += '</div>';
+               gridHtml.push(rowHtml);
+           }
+       }
     $('#pack-stats').append(groupStatsHtml);
     $('#selected-grid').html(gridHtml.join(''));
 }
@@ -270,7 +385,10 @@ function displaySelectedPreview() {
 function updateSaveButton() {
     const s = parseInt($('#series').val()) || 1;
     const p = parseInt($('#parallel').val()) || 1;
-    if (selectedCells.length === s * p && $('#battery-name').val().trim()) {
+    if (selectedCells.length === s * p && $('#battery-name').val().trim() &&
+        (packGroups.length === s ||
+         (manualGroups.length === s && unassignedCells.length === 0 &&
+          manualGroups.every(g => g.cells.length === p)))) {
         $('#save-battery').show();
     } else {
         $('#save-battery').hide();
@@ -293,13 +411,120 @@ function autoSelectCells() {
     }
 }
 
+function autoSelectWorstCells() {
+    const s = parseInt($('#series').val()) || 1;
+    const p = parseInt($('#parallel').val()) || 1;
+    const required = s * p;
+    if (availableCells.length >= required) {
+        const worstCells = availableCells.slice().sort((a, b) => {
+            const capA = parseFloat(a.capacityMwh || 0);
+            const capB = parseFloat(b.capacityMwh || 0);
+            if (capA !== capB) return capA - capB; // lowest capacity first
+            const irA = parseFloat(a.internalResistance || 999);
+            const irB = parseFloat(b.internalResistance || 999);
+            return irB - irA; // highest IR first
+        }).slice(0, required);
+        $('.cell-item input').prop('checked', false);
+        worstCells.forEach(cell => {
+            $(`.cell-item input[data-bank="${cell.bank}"][data-cell="${cell.cellNumber}"]`).prop('checked', true);
+        });
+        updateSelection();
+    } else {
+        alert(`Not enough available cells. Need ${required}, have ${availableCells.length}`);
+    }
+}
+
+function autoArrangeGroups() {
+    const allCells = [...unassignedCells];
+    manualGroups.forEach(g => allCells.push(...g.cells));
+    const s = parseInt($('#series').val()) || 1;
+    const p = parseInt($('#parallel').val()) || 1;
+    const groups = assignCellsIntelligently(allCells, s, p);
+    manualGroups = groups.map(g => ({cells: g.cells}));
+    unassignedCells = [];
+    displaySelectedPreview();
+}
+
 function clearSelection() {
     $('.cell-item input').prop('checked', false);
     selectedCells = [];
     packGroups = [];
+    unassignedCells = [];
+    manualGroups = [];
+    $('#proceed-review-btn').remove();
+    $('#auto-arrange-btn').remove();
     $('#selected-grid').empty();
     $('#pack-stats').html('');
     $('#save-battery').hide();
+}
+
+function handleDrop(cell, targetGroupIdx) {
+    const p = parseInt($('#parallel').val()) || 1;
+    const s = parseInt($('#series').val()) || 1;
+
+    // Remove from source
+    const unassignedIdx = unassignedCells.findIndex(c => c.bank === cell.bank && c.cellNumber === cell.cellNumber);
+    if (unassignedIdx !== -1) {
+        unassignedCells.splice(unassignedIdx, 1);
+    } else {
+        for (let i = 0; i < s; i++) {
+            const gIdx = manualGroups[i].cells.findIndex(c => c.bank === cell.bank && c.cellNumber === cell.cellNumber);
+            if (gIdx !== -1) {
+                manualGroups[i].cells.splice(gIdx, 1);
+                break;
+            }
+        }
+    }
+
+    // Add to target
+    let success = false;
+    if (targetGroupIdx === -1) {
+        unassignedCells.push(cell);
+        success = true;
+    } else if (targetGroupIdx >= 0 && targetGroupIdx < s) {
+        if (manualGroups[targetGroupIdx].cells.length < p) {
+            manualGroups[targetGroupIdx].cells.push(cell);
+            success = true;
+        }
+    }
+
+    if (!success) {
+        // Revert
+        if (unassignedIdx !== -1) {
+            unassignedCells.push(cell);
+        } else {
+            unassignedCells.push(cell); // fallback
+        }
+        alert('Group full!');
+        return;
+    }
+}
+
+function proceedToReview() {
+    const s = parseInt($('#series').val()) || 1;
+    packGroups = manualGroups.map(group => {
+        const cellsCopy = [...group.cells];
+        const totalMwh = cellsCopy.reduce((sum, cell) => sum + cell.capacityMwh, 0);
+        const effIr = parallelIR(cellsCopy);
+        return {
+            cells: cellsCopy,
+            totalMwh,
+            effIr
+        };
+    });
+    packGroups.sort((a, b) => b.totalMwh - a.totalMwh);
+    const totals = packGroups.map(g => g.totalMwh);
+    const weakest = Math.min(...totals);
+    const spread = Math.max(...totals) - weakest;
+    const imbalancePct = (spread / weakest * 100).toFixed(1);
+    packGroups.imbalancePct = imbalancePct;
+    packGroups.warning = parseFloat(imbalancePct) > 3;
+    manualGroups = [];
+    unassignedCells = [];
+    $('#proceed-review-btn').remove();
+    $('#auto-arrange-btn').remove();
+    displaySelectedPreview();
+    updateSaveButton();
 }
 
 function parallelIR(cells) {
@@ -401,12 +626,26 @@ function saveBattery(e) {
         cells: selectedCells.map(c => ({bank: c.bank, cellNumber: c.cellNumber, capacityMwh: c.capacityMwh})),
         createdDate: new Date().toISOString()
     };
-    if (packGroups.length === s && packGroups.length > 0) {
+    if (packGroups.length === s) {
         battery.groups = packGroups.map(g => ({
             totalMwh: g.totalMwh,
             effIr: g.effIr,
             cells: g.cells.map(c => ({bank: c.bank, cellNumber: c.cellNumber}))
         }));
+    } else if (manualGroups.length === s && unassignedCells.length === 0 && manualGroups.every(g => g.cells.length === p)) {
+        const computedGroups = manualGroups.map(group => {
+            const totalMwh = group.cells.reduce((sum, cell) => sum + cell.capacityMwh, 0);
+            const effIr = parallelIR(group.cells);
+            return {
+                totalMwh,
+                effIr,
+                cells: group.cells.map(c => ({
+                    bank: c.bank,
+                    cellNumber: c.cellNumber
+                }))
+            };
+        });
+        battery.groups = computedGroups;
     }
     $.ajax({
         url: '/api/batteries',
@@ -415,12 +654,16 @@ function saveBattery(e) {
         data: JSON.stringify(battery),
         success: function() {
             alert('Battery saved successfully!');
-            loadData().done(() => {
-                $('#battery-form')[0].reset();
-                clearSelection();
-            }).done(() => {
-                findAvailableCells(); // Refresh available
-            });
+            const savedBanksCells = selectedCells.map(c => ({bank: c.bank, cellNumber: c.cellNumber}));
+            $('#battery-form')[0].reset();
+            clearSelection();
+            // Optimistically remove saved cells from available list
+            availableCells = availableCells.filter(cell =>
+                !savedBanksCells.some(saved => saved.bank === cell.bank && saved.cellNumber === parseInt(cell.cellNumber))
+            );
+            displayAvailableCells();
+            // Sync with server
+            loadData();
         },
         error: function() {
             alert('Error saving battery');

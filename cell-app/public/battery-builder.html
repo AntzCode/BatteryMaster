@@ -39,11 +39,10 @@
             <label>Name: <input type="text" id="battery-name" required></label>
             <label>Series (S): <input type="number" id="series" min="1" value="1" required></label>
             <label>Parallel (P): <input type="number" id="parallel" min="1" value="1" required></label>
-            <button type="button" id="find-cells">Find Available Cells</button>
             <button type="button" id="intelligent-build">Intelligent Build</button>
+            <button type="button" id="auto-select-worst">Auto-Select Worst</button>
             <button type="button" id="auto-select">Auto-Select Best</button>
             <button type="button" id="clear-selection">Clear Selection</button>
-            <button type="submit" id="save-battery" style="display:none;">Save Battery</button>
         </form>
 
         <div id="available-cells">
@@ -55,6 +54,9 @@
             <h3>Selected Cells Preview</h3>
             <div id="pack-stats"></div>
             <div id="selected-grid"></div>
+            <div id="action-buttons" style="margin-top: 20px; padding: 20px 0; text-align: center; border-top: 2px solid #007bff; display: flex; gap: 20px; justify-content: center; align-items: center;">
+                <button type="button" id="save-battery" style="display: none; padding: 12px 24px; background: #28a745; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; box-shadow: 0 4px 8px rgba(40,167,69,0.3);">💾 Save Battery</button>
+            </div>
         </div>
     </div>
 

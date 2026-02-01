@@ -781,3 +781,88 @@ button:hover {
         flex: none;
     }
 }
+
+/* Manual Battery Grouping Drag & Drop Styles */
+.manual-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+}
+
+.drop-zone {
+    border: 2px dashed #ddd;
+    padding: 15px;
+    border-radius: 8px;
+    min-height: 120px;
+    transition: all 0.3s ease;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.drop-zone.drag-over {
+    border-color: #4CAF50;
+    background: rgba(76, 175, 80, 0.15);
+    transform: scale(1.02);
+}
+
+.draggable-cell {
+    padding: 10px 15px;
+    background: linear-gradient(135deg, #e8f5e8, #d4edda);
+    border: 2px solid #4CAF50;
+    border-radius: 6px;
+    margin: 5px;
+    cursor: grab;
+    user-select: none;
+    transition: all 0.2s ease;
+    font-weight: bold;
+    font-size: 0.9em;
+    min-width: 140px;
+    text-align: center;
+}
+
+.draggable-cell.dragging {
+    opacity: 0.6;
+    transform: rotate(5deg) scale(1.05);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.unassigned-section {
+    background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+}
+
+.group-section {
+    background: linear-gradient(135deg, #d1ecf1, #bee5eb);
+}
+
+.cells-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 60px;
+    align-items: flex-start;
+}
+
+.manual-section h4 {
+    margin: 0 0 10px 0;
+    font-size: 1.1em;
+    color: #495057;
+    font-weight: bold;
+}
+
+@media (max-width: 600px) {
+    .manual-section {
+        gap: 15px;
+        padding: 10px;
+    }
+    
+    .drop-zone {
+        min-height: 80px;
+        padding: 10px;
+    }
+    
+    .draggable-cell {
+        min-width: 120px;
+        font-size: 0.85em;
+        padding: 8px 10px;
+    }
+}
