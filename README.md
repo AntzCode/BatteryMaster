@@ -1,29 +1,69 @@
 # Battery Master
 
-This is a web application for managing and tracking lithium-ion cell specifications through various testing stages. 
+This is a web application for managing and tracking lithium-ion cells through various testing stages and then building them into battery packs.
 
-It is designed to assist in the sorting and organising of battery packs built from recycled cells where the individual cell characteristics are varied. 
+It is a vital tool when building batteries from recycled cells where the individual cell characteristics are varied. 
 
-It facilitates the efficient collecting of cell data including voltage, internal resistance, capacity, and testing dates.
+It helps to collect the cell data efficiently and then uses algorithms to calculate and balance the desired battery bank based on the available cell voltage, internal resistance, and capacity.
 
-![Battery Master Screenshot](./docs/Screenshots/example-screenshot.png)
+## Features
+
+- **Multi-stage Cell Entry**: Enter cell data through sequential stages (initial specs, charge voltage, capacity, recharge, 7-day testing)
+- **Bulk Data Entry**: Quick entry of multiple cells with "Save and Next" functionality
+- **Flexible Editing**: Edit individual cells through stages or use bulk edit mode for multiple cells
+- **Data Persistence**: All data saved as JSON files on the server
+- **Authentication**: Cookie-based login for security
+- **Export/Import**: Export all data to JSONL format, import to merge data
+- **Filtering**: Filter cells by testing stage or bank
+- **Status Tracking**: Automatic status updates based on completion stage and battery usage
+- **Battery Builder**: Intelligent pack assembly with balancing and stats
+
+## Prerequisites
+
+- Docker and Docker Compose
+- Web browser
+
+
+![Battery Master Screenshot](./docs/Screenshots/dashboard.png)
 
 
 ## Why did I make it?
 
-I am building a new lithium battery pack for my e-scooter and I am using second-hand lithium cells. Reclaimed cells offer excellent value for money but they also vary a bit from one to the next because every cell ages in its own unique way.
+I am building a new lithium battery pack for my e-scooter and I am using second-hand lithium cells. Reclaimed cells offer excellent value for money but they also vary a from one to the next because every cell ages in it's own way.
 
 ![Second-hand battery cells](./docs/Photos/18650-random-batteries.jpg)
 
-When building battery packs with second-hand cells, it is important to combine the cells carefully to ensure the best reliability and longevity of the battery pack.  
+## Battery Builder
+
+When building battery packs with second-hand cells, it is important to combine the cells carefully to ensure the best reliability and longevity of the battery pack. 
+
+The battery builder lets you type in the desired series and parallel configuration, then you can select from the available cells and drag/drop them into the series groups to achieve a well-balanced pack.
+
+### Features
+
+- **Bank Filter**: Select bank or all for available cells.
+- **S/P Configuration**: Specify series/parallel count.
+- **Available Cells**: Lists tested, unused cells sorted by capacity desc, IR asc.
+- **Intelligent Build**: 
+  - Adaptive capacity filter (±1.5σ from mean).
+  - IR <80mΩ.
+  - Least-loaded greedy assignment to balance series groups by total mWh.
+  - Parallel effective IR (harmonic mean).
+  - Imbalance % (max-min / min *100), warning if >3%.
+- **Manual Selection**: Checkbox select cells.
+- **Preview**: Group stats, grid layout, pack energy limited by weakest group.
+- **Save**: Marks cells stage=5 "In Battery (name)", saves groups for reload.
+- **Delete**: Frees cells (stage=4), deletes battery.
+
+There is an auto arrange function and an "Intelligent Build" mode too!
+
+![Battery Builder](./docs/Screenshots/battery-builder-building.png)
+
+## Testing procedure and Data Stages
 
 I am using a battery cell tester like this one:
 
 ![Battery Cell Tester](./docs/Photos/4-cell-tester.jpg)
-
-It takes a few days to test a large number of cells and requires careful record-keeping. It is a bit cumbersome to use a spreadsheet on a mobile device, so I made this app to assist in the collecting of the data and for the calculating of the overall pack statistics.
-
-## Testing procedure and Data Stages
 
 Each cell is already numbered with a unique id. I first test the voltage and internal resistance. These are entered into the form when I click the "Add new" button.
 
@@ -43,51 +83,12 @@ Those are the five stages of testing and they are labeled as such:
 4. **On hold**: Recharge voltage entered
 5. **Tested**: 7-day voltage and IR entered
 
-## Battery Builder
-
-The Battery Builder page (accessible from "Battery Builder" button on main page) allows building packs from tested cells (stage 4, not used).
-
-### Features
-
-- **Bank Filter**: Select bank or all for available cells.
-- **S/P Configuration**: Specify series/parallel count.
-- **Available Cells**: Lists tested, unused cells sorted by capacity desc, IR asc.
-- **Intelligent Build**: 
-  - Adaptive capacity filter (±1.5σ from mean).
-  - IR <80mΩ.
-  - Least-loaded greedy assignment to balance series groups by total mWh.
-  - Parallel effective IR (harmonic mean).
-  - Imbalance % (max-min / min *100), warning if >3%.
-- **Manual Selection**: Checkbox select cells.
-- **Preview**: Group stats, grid layout, pack energy limited by weakest group.
-- **Save**: Marks cells stage=5 "In Battery (name)", saves groups for reload.
-- **Delete**: Frees cells (stage=4), deletes battery.
-
 Saved batteries listed with summary stats, expandable groups with mini-grid.
 
-### Main Page Integration
+## Installation & Testing
 
-- Stage 5 "In Battery (BatteryName)" status, filterable.
-- Cells excluded from builder until deleted.
+### Installation
 
-## Features
-
-- **Multi-stage Cell Entry**: Enter cell data through sequential stages (initial specs, charge voltage, capacity, recharge, 7-day testing)
-- **Bulk Data Entry**: Quick entry of multiple cells with "Save and Next" functionality
-- **Flexible Editing**: Edit individual cells through stages or use bulk edit mode for multiple cells
-- **Data Persistence**: All data saved as JSON files on the server
-- **Authentication**: Cookie-based login for security
-- **Export/Import**: Export all data to JSONL format, import to merge data
-- **Filtering**: Filter cells by testing stage or bank
-- **Status Tracking**: Automatic status updates based on completion stage and battery usage
-- **Battery Builder**: Intelligent pack assembly with balancing and stats
-
-## Prerequisites
-
-- Docker and Docker Compose
-- Web browser
-
-## Installation
 
 1. Clone or download this repository
 2. Navigate to the `cell-app` directory
@@ -95,6 +96,14 @@ Saved batteries listed with summary stats, expandable groups with mini-grid.
 4. Run `docker-compose up --build`
 
 The app will be available at `http://localhost:3000`
+
+### Testing (E2E)
+1. In `.env`: Add `TEST_PASSWORD=test` (same as `PASSWORD` for simplicity)
+2. `cd cell-app && docker-compose up --build` (in separate terminal)
+3. `cd cell-app && npm run test:e2e`
+4. View `test-results/html/index.html`
+
+Run before commits to catch UI regressions.
 
 ## First Time Setup
 
